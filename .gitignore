@@ -1,0 +1,30 @@
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# Python
+__pycache__/
+
+# OS / editor
+.DS_Store
+._.DS_Store
+Thumbs.db
+
+# Temporary local files
+tmp_*.R
+
+# Render intermediates
+*.knit.md
+*.utf8.md
+
+# Historical workspace directories kept outside the public repo
+/output/
+/pbp/
+/reference/
+/script/
+/work/
+
+# Large derived or render artifacts from the curated bundle
+/reproducibility/fig3_maldi/derived/
+/reproducibility/fig3_maldi/output/**/*.pdf

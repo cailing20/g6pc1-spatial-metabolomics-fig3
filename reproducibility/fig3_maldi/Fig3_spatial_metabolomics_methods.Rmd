@@ -1,0 +1,104 @@
+---
+title: "Fig. 3 Spatial Metabolomics Reproducibility Notes"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+root_dir <- if (basename(getwd()) == "fig3_maldi") {
+  normalizePath(file.path(getwd(), "..", ".."), winslash = "/")
+} else {
+  normalizePath(getwd(), winslash = "/")
+}
+setwd(root_dir)
+library(data.table)
+source("reproducibility/fig3_maldi/scripts/fig3_helpers.R")
+```
+
+# Purpose
+
+This document reorganizes the analysis used for Fig. 3 of the G6PC1 zonal knockout manuscript into a more interpretable workflow. It is meant to do two things:
+
+1. document exactly which processed inputs were used for the final figure panels
+2. provide methods text that can be adapted for the manuscript and for data deposition
+
+# Figure scope
+
+The current manuscript legend describes Fig. 3 as:
+
+> Glycogen accumulates zonally, but small molecule and lipid metabolites are unchanged in zonal G6pc1 KO livers. MALDI-ToF metabolomics images with pseudobulk binning to demonstrate spatial patterning of (a) glycogen (MW: 1175) and (b) G6P. Red bins were used for downstream (c-d) PCA and (e-f) heatmap analysis.
+
+Operationally, the figure is split into two analysis arms:
+
+- glycogen imaging and pseudobulk analysis
+- small molecule and lipid imaging and pseudobulk analysis
+
+Importantly, the final small-molecule figure does not come from a single upstream mask. The manuscript workflow combines a G6P-based macroscopic exclusion mask with a separate PCA-derived inclusion mask.
+
+# Data used directly for Fig. 3
+
+```{r manifest}
+manifest <- fread(file.path(root_dir, "reproducibility", "fig3_maldi", "data", "file_manifest.csv"))
+manifest[, .(figure_component, current_path, required_for_reproduction)]
+```
+
+The smallest practical reproduction package for Fig. 3 is the processed-input set rather than the full exploratory workspace.
+
+# Workflow summary
+
+## Glycogen side
+
+The manuscript-matching glycogen workflow is in `reproducibility/fig3_maldi/scripts/02_build_glycogen_macroscopic_mask.R` and `reproducibility/fig3_maldi/scripts/04_render_fig3_glycogen_matched.R`.
+
+Direct inputs:
+
+- `pbp/glycogen_pbp.csv`
+- `work/Glc/macroscopic_mask.rds`
+
+The original manuscript script restricted the glycogen figure to the `set2_1` sections. Vessel and macroscopic exclusion masks were loaded from `work/Glc/macroscopic_mask.rds`, which in turn were generated from glycan plus glycogen features using the parameter table now recorded in `scripts/fig3_config.R`. For the display image, the glycogen ion at `m/z 1175` was log10 transformed after adding 1, and the manuscript-style panel overlaid the retained analysis tiles and highlighted sampled tiles used for the downstream pseudobulk plots.
+
+For pseudobulk analysis, each section was partitioned into `500 x 500` spatial tiles after excluding a `50`-unit border around the tissue. Tiles were retained if they contained at least `50` pixels and had at most `5%` masked area. Mean `log2(x + 1)` signal was then calculated per retained tile for each glycogen feature. Tile-level PCA was performed on the centered and scaled matrix after removing features that remained zero across all retained tiles. Heatmaps used 10 randomly sampled tiles per tissue, with per-feature z-scoring across sampled tiles.
+
+## Small molecule and lipid side
+
+The manuscript-matching small molecule and lipid workflow is in `reproducibility/fig3_maldi/scripts/00_build_smlip_macroscopic_mask_from_g6p.R`, `reproducibility/fig3_maldi/scripts/01_build_smlip_pca_masked_matrix.R`, and `reproducibility/fig3_maldi/scripts/03_render_fig3_smlip_matched.R`.
+
+Direct inputs:
+
+- `work/smlip_PC/smlip_with_mask.csv`
+- `pbp/smlip_tic.csv`
+- `work/smlip_PC/macroscopic_mask.rds`
+
+The processed matrix `smlip_with_mask.csv` already contains PCA-derived inclusion flags from upstream masking. Separately, `work/smlip_PC/macroscopic_mask.rds` contains a G6P-based macroscopic exclusion mask built from `pbp/smlip_pbp.csv` using the parameter table captured in `scripts/fig3_config.R`. For the manuscript analysis, `smlip_with_mask.csv` was merged with TIC factors from `pbp/smlip_tic.csv` by spatial coordinates. TIC factors were mean-centered and each metabolite intensity was divided by the per-pixel TIC factor. TIC-normalized values were then transformed as `log10(x + 1)` and z-scored across pixels.
+
+For the G6P spatial panel, the glucose-6-phosphate feature was extracted from the scaled matrix and displayed only in the included, non-masked tissue area. Vessel and macroscopic exclusion coordinates from `work/smlip_PC/macroscopic_mask.rds` were used in combination with the PCA mask flags. The manuscript-style spatial panel additionally overlaid the retained analysis tiles and highlighted sampled tiles used for the downstream PCA and heatmap analysis. The color scale was trimmed to the 1st and 99th percentiles.
+
+For pseudobulk analysis, included pixels were partitioned into `500 x 500` tiles with a `50`-unit border exclusion. Tiles were retained if they contained at least `50` pixels and at most `5%` masked area. The median intensity of each feature was computed within each retained tile. Metabolite names were then cleaned for display, PCA was performed on the centered and scaled tile-level matrix, and heatmaps were generated from 10 randomly sampled tiles per tissue after per-feature z-scoring.
+
+# Manuscript-ready methods draft
+
+## Spatial metabolomics analysis for Fig. 3
+
+MALDI-ToF spatial metabolomics data from control, zone 1 knockout, zone 3 knockout, and whole-liver `G6pc1` knockout liver sections were analyzed in R using processed ion-intensity matrices and exclusion masks. For glycogen analysis, the glycogen matrix was evaluated together with macroscopic exclusion masks generated from the combined glycan and glycogen feature space, and the glycogen ion at `m/z 1175` was visualized after `log10(x + 1)` transformation with masked pixels excluded. For small-molecule and lipid analysis, the final workflow combined two upstream masks: a G6P-based macroscopic exclusion mask derived from the small-molecule matrix and a separate PCA-based inclusion mask stored in `smlip_with_mask.csv`. The PCA-masked small-molecule matrix was merged with TIC factors by spatial coordinates; TIC factors were mean-centered, metabolite intensities were divided by the per-pixel TIC factor, and normalized values were transformed as `log10(x + 1)` followed by z-scoring across pixels. Glucose-6-phosphate was then visualized within the retained tissue area using a percentile-trimmed color scale.
+
+For pseudobulk analysis, spatial pixels were grouped into fixed `500 x 500` tiles after exclusion of a `50`-unit margin at the tissue edge. Tiles were retained if they contained at least 50 pixels and no more than 5% masked area. For glycogen data, mean `log2(x + 1)` intensity was calculated for each retained tile, whereas median intensity was calculated for each retained tile in the small-molecule and lipid dataset. Tile-level matrices were centered and scaled before principal component analysis. Heatmaps were generated from 10 randomly sampled tiles per tissue after per-feature z-scoring, and the same sampled tiles were highlighted in the manuscript-style spatial panels. These pseudobulk tiles correspond to the highlighted bins used for the downstream PCA and heatmap panels in Fig. 3.
+
+# Provenance notes
+
+The cleaned scripts in this bundle were derived from the following original files:
+
+- `script/manuscript/manuscript_figures_glycogen_only.R`
+- `script/manuscript/manuscript_figures_smlip_03102026.R`
+- `script/segment_glycan_and_glycogen.R`
+- `script/segment_smlip_by_PCA.R`
+- `script/step2_local_zonation_smlip_from_pca_mask.R`
+- `script/step2.1_local_zonation_byG6p_smlip_from_pca_mask_TIC_norm.R`
+
+Those original scripts remain the authoritative historical record of the analysis decisions. This bundle is a readability and deposition layer on top of them.
+
+# Suggested next step
+
+If you want to submit a polished deposition package, the remaining practical step is to stage the files listed in `data/file_manifest.csv` into a single export directory and then render this R Markdown together with the cleaned scripts.

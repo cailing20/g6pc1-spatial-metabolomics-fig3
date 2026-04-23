@@ -1,0 +1,179 @@
+---
+title: "Fig. 3 Full Spatial Metabolomics Workflow"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 10, fig.height = 4)
+root_dir <- if (basename(getwd()) == "fig3_maldi") {
+  normalizePath(file.path(getwd(), "..", ".."), winslash = "/")
+} else {
+  normalizePath(getwd(), winslash = "/")
+}
+setwd(root_dir)
+library(data.table)
+library(knitr)
+```
+
+# Overview
+
+This document is the readable, end-to-end companion to the Fig. 3 reproducibility bundle. Unlike the methods-only document, it walks through the actual upstream and downstream analysis structure used to generate the manuscript-style outputs.
+
+The underlying source-of-truth code remains in the `scripts/` directory. This R Markdown is intentionally a workflow guide and rendering layer rather than a place where all logic is duplicated inline.
+
+# What this bundle is
+
+The goal of this bundle is not to redesign the original analysis. Instead, it makes the original Fig. 3 workflow easier to understand, rerun, and deposit by separating three things that were previously mixed together in the working project:
+
+1. historical scripts and intermediate files from the exploratory analysis
+2. the minimum processed inputs needed to regenerate the manuscript-facing outputs
+3. a readable explanation of how the masking and pseudobulk steps fit together
+
+This means some parts of the workflow remain empirical. That is acceptable here as long as the rationale is clear: the masking steps were used as pragmatic quality-control and region-exclusion procedures rather than as a claim of formal tissue segmentation.
+
+# Quick start
+
+If you only want the shortest path through the repository:
+
+1. read this HTML for the full workflow overview
+2. read `Fig3_spatial_metabolomics_methods.html` for manuscript-facing language
+3. use `scripts/run_fig3_pipeline.R` if you want to rerun the bundle
+
+# Why the code is split across scripts
+
+The analysis is divided into separate scripts because the workflow has several distinct stages:
+
+1. build a G6P-based macroscopic exclusion mask for the small-molecule dataset
+2. build a separate PCA-derived inclusion mask for the same dataset
+3. build a glycogen-side macroscopic exclusion mask
+4. render manuscript-style Fig. 3 panels from those processed objects
+
+Keeping these as standalone scripts makes the pipeline easier to debug, rerun, and version. The scripts also preserve a clearer distinction between upstream data processing and downstream figure generation.
+
+```{r script-summary}
+script_tbl <- data.table(
+  script = c(
+    "scripts/00_build_smlip_macroscopic_mask_from_g6p.R",
+    "scripts/01_build_smlip_pca_masked_matrix.R",
+    "scripts/02_build_glycogen_macroscopic_mask.R",
+    "scripts/03_render_fig3_smlip_matched.R",
+    "scripts/04_render_fig3_glycogen_matched.R",
+    "scripts/run_fig3_pipeline.R"
+  ),
+  role = c(
+    "Build small-molecule macroscopic exclusion mask from G6P-driven spatial signal",
+    "Build PCA-derived inclusion mask and masked small-molecule matrix",
+    "Build glycogen-side macroscopic exclusion mask",
+    "Render manuscript-style small-molecule Fig. 3 panels",
+    "Render manuscript-style glycogen Fig. 3 panels",
+    "Run the full pipeline in sequence"
+  )
+)
+kable(script_tbl)
+```
+
+# Input and derived files
+
+```{r manifest}
+manifest <- fread(file.path(root_dir, "reproducibility", "fig3_maldi", "data", "file_manifest.csv"))
+kable(manifest[, .(figure_component, current_path, required_for_reproduction)])
+```
+
+# Recommended reading order
+
+For a new collaborator, the easiest way to understand the repository is:
+
+1. read this document for the full workflow
+2. open `README.md` in the same folder for provenance and file locations
+3. read `Fig3_spatial_metabolomics_methods.html` for manuscript-facing wording
+4. inspect `scripts/run_fig3_pipeline.R` and the numbered scripts if you want to rerun or audit the code
+
+# Masking logic
+
+The final Fig. 3 workflow uses two different masking ideas on the small-molecule side:
+
+- a G6P-driven macroscopic exclusion mask
+- a separate PCA-derived inclusion mask stored in `smlip_with_mask.csv`
+
+This is important because the manuscript figure did not arise from a single simple segmentation step. The bundle now documents that explicitly rather than hiding it.
+
+The mask-construction helper code is centralized in:
+
+- `scripts/mask_helpers.R`
+- `scripts/fig3_config.R`
+
+```{r mask-params}
+source(file.path(root_dir, "reproducibility", "fig3_maldi", "scripts", "fig3_config.R"))
+kable(smlip_g6p_mask_params)
+kable(glycogen_mask_params)
+```
+
+# Pseudobulk logic
+
+After masking, the analysis switches from pixel-level visualization to fixed spatial bins that serve as pseudobulk units for PCA and heatmaps.
+
+- pixels are assigned to 500 x 500 spatial tiles
+- a 50-unit edge margin is excluded before tile selection
+- tiles are kept only if they contain enough pixels and minimal masked area
+- retained tiles are summarized per feature, then centered and scaled for downstream PCA or heatmap generation
+
+This step is important for the manuscript because the highlighted red bins in Fig. 3 correspond to these retained pseudobulk tiles rather than to individual pixels.
+
+# Pipeline outputs
+
+The full pipeline has already been run in this workspace. The key manuscript-style outputs produced by the bundle are shown below.
+
+## Small-molecule side
+
+### G6P spatial panel with selected pseudobulk tiles
+
+![](./output/smlip/G6P_with_grids2_0.01_preview.png)
+
+### G6P spatial panel without grid overlay
+
+![](./output/smlip/G6P_spatial_signal_masked.png)
+
+### Small-molecule tile PCA
+
+This panel is generated by the render script and saved as a PDF in `output/smlip/`.
+
+## Glycogen side
+
+### Glycogen 1175 spatial panel with selected pseudobulk tiles
+
+![](./output/glycogen_glycans/select_glycogen_with_grids2_preview.png)
+
+### Glycogen tile PCA and heatmap
+
+These panels are generated by the render script and saved as PDFs in `output/glycogen_glycans/`.
+
+# Reproducing the workflow
+
+To rerun the full workflow, use:
+
+```r
+source("reproducibility/fig3_maldi/scripts/run_fig3_pipeline.R")
+```
+
+If you prefer to rerun stepwise, use the numbered scripts in order.
+
+# Publication-facing methods text
+
+The manuscript-facing methods language is kept in the shorter companion document:
+
+- `Fig3_spatial_metabolomics_methods.Rmd`
+
+That document is better suited for adapting into Roger's paper. This workflow document is meant more for reproducibility, deposition, and collaborator interpretation.
+
+# Suggested repository structure
+
+The current hybrid structure is reasonable:
+
+- keep the numbered scripts as the executable pipeline
+- keep `Fig3_spatial_metabolomics_methods.Rmd` as the concise manuscript-facing methods document
+- keep this file as the human-readable workflow overview
+
+That gives you one source of truth for code and two different levels of documentation for readers.
