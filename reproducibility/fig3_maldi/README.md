@@ -68,6 +68,8 @@ The final small-molecule figure therefore combines two upstream masking steps:
   Recreates the manuscript-style small-molecule panels.
 - `scripts/04_render_fig3_glycogen_matched.R`
   Recreates the manuscript-style glycogen panels.
+- `scripts/05_export_smlip_supplemental_workbook.R`
+  Exports the tile-level small-molecule matrices used for the Fig. 3 PCA and heatmap panels as a supplemental workbook.
 
 ## Data availability
 
@@ -76,5 +78,5 @@ Large processed matrices and derived mask objects are not duplicated in version 
 ## Interpretation
 
 - The cleaned scripts preserve the original analysis choices as closely as possible rather than redesigning the workflow.
-- The `00` to `04` scripts supersede earlier prototype scripts for reproducing the manuscript panels.
+- The `00` to `05` scripts supersede earlier prototype scripts for reproducing the manuscript panels and preparing the supplemental small-molecule export.
 - The workflow remains partly empirical, particularly in the masking steps, and is documented here as a pragmatic quality-control and exclusion procedure.
