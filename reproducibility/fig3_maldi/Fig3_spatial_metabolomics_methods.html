@@ -11,7 +11,7 @@
 
 
 
-<title>Fig. 3 Spatial Metabolomics Reproducibility Notes</title>
+<title>Fig. 3 Spatial Metabolomics Analysis Notes</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -348,7 +348,7 @@ display: none;
 
 
 
-<h1 class="title toc-ignore">Fig. 3 Spatial Metabolomics Reproducibility
+<h1 class="title toc-ignore">Fig. 3 Spatial Metabolomics Analysis
 Notes</h1>
 
 </div>
@@ -364,32 +364,19 @@ summary</a>
 <ul>
 <li><a href="#glycogen-side" id="toc-glycogen-side">Glycogen
 side</a></li>
-<li><a href="#small-molecule-and-lipid-side" id="toc-small-molecule-and-lipid-side">Small molecule and lipid
+<li><a href="#small-molecule-and-lipid-side" id="toc-small-molecule-and-lipid-side">Small-molecule and lipid
 side</a></li>
 </ul></li>
-<li><a href="#manuscript-ready-methods-draft" id="toc-manuscript-ready-methods-draft">Manuscript-ready methods
-draft</a>
-<ul>
-<li><a href="#spatial-metabolomics-analysis-for-fig.-3" id="toc-spatial-metabolomics-analysis-for-fig.-3">Spatial metabolomics
-analysis for Fig. 3</a></li>
-</ul></li>
-<li><a href="#provenance-notes" id="toc-provenance-notes">Provenance
-notes</a></li>
-<li><a href="#suggested-next-step" id="toc-suggested-next-step">Suggested next step</a></li>
+<li><a href="#methods-paragraph" id="toc-methods-paragraph">Methods
+paragraph</a></li>
 </ul>
 </div>
 
 <div id="purpose" class="section level1">
 <h1>Purpose</h1>
-<p>This document reorganizes the analysis used for Fig. 3 of the G6PC1
-zonal knockout manuscript into a more interpretable workflow. It is
-meant to do two things:</p>
-<ol style="list-style-type: decimal">
-<li>document exactly which processed inputs were used for the final
-figure panels</li>
-<li>provide methods text that can be adapted for the manuscript and for
-data deposition</li>
-</ol>
+<p>This document summarizes the analysis used for Fig. 3 of the G6PC1
+zonal knockout manuscript and records the processed inputs used to
+generate the final panels.</p>
 </div>
 <div id="figure-scope" class="section level1">
 <h1>Figure scope</h1>
@@ -401,13 +388,12 @@ metabolomics images with pseudobulk binning to demonstrate spatial
 patterning of (a) glycogen (MW: 1175) and (b) G6P. Red bins were used
 for downstream (c-d) PCA and (e-f) heatmap analysis.</p>
 </blockquote>
-<p>Operationally, the figure is split into two analysis arms:</p>
+<p>The figure includes two related workflows:</p>
 <ul>
 <li>glycogen imaging and pseudobulk analysis</li>
-<li>small molecule and lipid imaging and pseudobulk analysis</li>
+<li>small-molecule and lipid imaging and pseudobulk analysis</li>
 </ul>
-<p>Importantly, the final small-molecule figure does not come from a
-single upstream mask. The manuscript workflow combines a G6P-based
+<p>For the small-molecule arm, the final workflow combines a G6P-based
 macroscopic exclusion mask with a separate PCA-derived inclusion
 mask.</p>
 </div>
@@ -445,14 +431,12 @@ manifest[, .(figure_component, current_path, required_for_reproduction)]</code><
 ## 6:                  optional
 ## 7:                        no
 ## 8:                        no</code></pre>
-<p>The smallest practical reproduction package for Fig. 3 is the
-processed-input set rather than the full exploratory workspace.</p>
 </div>
 <div id="workflow-summary" class="section level1">
 <h1>Workflow summary</h1>
 <div id="glycogen-side" class="section level2">
 <h2>Glycogen side</h2>
-<p>The manuscript-matching glycogen workflow is in
+<p>The glycogen workflow is implemented in
 <code>reproducibility/fig3_maldi/scripts/02_build_glycogen_macroscopic_mask.R</code>
 and
 <code>reproducibility/fig3_maldi/scripts/04_render_fig3_glycogen_matched.R</code>.</p>
@@ -461,29 +445,28 @@ and
 <li><code>pbp/glycogen_pbp.csv</code></li>
 <li><code>work/Glc/macroscopic_mask.rds</code></li>
 </ul>
-<p>The original manuscript script restricted the glycogen figure to the
-<code>set2_1</code> sections. Vessel and macroscopic exclusion masks
-were loaded from <code>work/Glc/macroscopic_mask.rds</code>, which in
-turn were generated from glycan plus glycogen features using the
-parameter table now recorded in <code>scripts/fig3_config.R</code>. For
-the display image, the glycogen ion at <code>m/z 1175</code> was log10
-transformed after adding 1, and the manuscript-style panel overlaid the
-retained analysis tiles and highlighted sampled tiles used for the
-downstream pseudobulk plots.</p>
-<p>For pseudobulk analysis, each section was partitioned into
+<p>The glycogen figure uses the <code>set2_1</code> sections.
+Macroscopic exclusion masks were generated from glycan and glycogen
+features and loaded from <code>work/Glc/macroscopic_mask.rds</code>. The
+glycogen ion at <code>m/z 1175</code> was displayed after
+<code>log10(x + 1)</code> transformation with masked pixels excluded.
+The manuscript-style panel overlays the retained analysis tiles and
+highlights the sampled tiles used in the downstream pseudobulk
+analyses.</p>
+<p>For pseudobulk analysis, sections were partitioned into
 <code>500 x 500</code> spatial tiles after excluding a
 <code>50</code>-unit border around the tissue. Tiles were retained if
 they contained at least <code>50</code> pixels and had at most
-<code>5%</code> masked area. Mean <code>log2(x + 1)</code> signal was
-then calculated per retained tile for each glycogen feature. Tile-level
-PCA was performed on the centered and scaled matrix after removing
-features that remained zero across all retained tiles. Heatmaps used 10
-randomly sampled tiles per tissue, with per-feature z-scoring across
-sampled tiles.</p>
+<code>5%</code> masked area. Mean <code>log2(x + 1)</code> intensity was
+calculated per retained tile for each glycogen feature. Tile-level PCA
+was then performed on the centered and scaled matrix after excluding
+features that remained zero across retained tiles. Heatmaps were
+generated from 10 randomly sampled tiles per tissue after per-feature
+scaling.</p>
 </div>
 <div id="small-molecule-and-lipid-side" class="section level2">
-<h2>Small molecule and lipid side</h2>
-<p>The manuscript-matching small molecule and lipid workflow is in
+<h2>Small-molecule and lipid side</h2>
+<p>The small-molecule and lipid workflow is implemented in
 <code>reproducibility/fig3_maldi/scripts/00_build_smlip_macroscopic_mask_from_g6p.R</code>,
 <code>reproducibility/fig3_maldi/scripts/01_build_smlip_pca_masked_matrix.R</code>,
 and
@@ -494,39 +477,33 @@ and
 <li><code>pbp/smlip_tic.csv</code></li>
 <li><code>work/smlip_PC/macroscopic_mask.rds</code></li>
 </ul>
-<p>The processed matrix <code>smlip_with_mask.csv</code> already
-contains PCA-derived inclusion flags from upstream masking. Separately,
-<code>work/smlip_PC/macroscopic_mask.rds</code> contains a G6P-based
-macroscopic exclusion mask built from <code>pbp/smlip_pbp.csv</code>
-using the parameter table captured in
-<code>scripts/fig3_config.R</code>. For the manuscript analysis,
-<code>smlip_with_mask.csv</code> was merged with TIC factors from
-<code>pbp/smlip_tic.csv</code> by spatial coordinates. TIC factors were
-mean-centered and each metabolite intensity was divided by the per-pixel
-TIC factor. TIC-normalized values were then transformed as
-<code>log10(x + 1)</code> and z-scored across pixels.</p>
-<p>For the G6P spatial panel, the glucose-6-phosphate feature was
-extracted from the scaled matrix and displayed only in the included,
-non-masked tissue area. Vessel and macroscopic exclusion coordinates
-from <code>work/smlip_PC/macroscopic_mask.rds</code> were used in
-combination with the PCA mask flags. The manuscript-style spatial panel
-additionally overlaid the retained analysis tiles and highlighted
-sampled tiles used for the downstream PCA and heatmap analysis. The
-color scale was trimmed to the 1st and 99th percentiles.</p>
+<p>The processed matrix <code>smlip_with_mask.csv</code> contains
+PCA-derived inclusion flags from upstream masking. Separately,
+<code>work/smlip_PC/macroscopic_mask.rds</code> stores a G6P-based
+macroscopic exclusion mask built from <code>pbp/smlip_pbp.csv</code>.
+For the manuscript analysis, <code>smlip_with_mask.csv</code> was merged
+with TIC factors from <code>pbp/smlip_tic.csv</code> by spatial
+coordinates. TIC factors were mean-centered, and each metabolite
+intensity was divided by the corresponding per-pixel TIC factor.
+TIC-normalized values were transformed as <code>log10(x + 1)</code> for
+image display.</p>
+<p>For the G6P spatial panel, glucose-6-phosphate was displayed only in
+included, non-masked tissue pixels. The manuscript-style panel overlays
+the retained analysis tiles and highlights the sampled tiles used for
+the downstream PCA and heatmap analysis. The display range was trimmed
+by percentile.</p>
 <p>For pseudobulk analysis, included pixels were partitioned into
 <code>500 x 500</code> tiles with a <code>50</code>-unit border
 exclusion. Tiles were retained if they contained at least
-<code>50</code> pixels and at most <code>5%</code> masked area. The
-median intensity of each feature was computed within each retained tile.
-Metabolite names were then cleaned for display, PCA was performed on the
-centered and scaled tile-level matrix, and heatmaps were generated from
-10 randomly sampled tiles per tissue after per-feature z-scoring.</p>
+<code>50</code> pixels and at most <code>5%</code> masked area. Median
+intensity was calculated per retained tile for each feature. Metabolite
+names were cleaned for display, PCA was performed on the centered and
+scaled tile-level matrix, and heatmaps were generated from 10 randomly
+sampled tiles per tissue after per-feature scaling.</p>
 </div>
 </div>
-<div id="manuscript-ready-methods-draft" class="section level1">
-<h1>Manuscript-ready methods draft</h1>
-<div id="spatial-metabolomics-analysis-for-fig.-3" class="section level2">
-<h2>Spatial metabolomics analysis for Fig. 3</h2>
+<div id="methods-paragraph" class="section level1">
+<h1>Methods paragraph</h1>
 <p>MALDI-ToF spatial metabolomics data from control, zone 1 knockout,
 zone 3 knockout, and whole-liver <code>G6pc1</code> knockout liver
 sections were analyzed in R using processed ion-intensity matrices and
@@ -535,52 +512,24 @@ evaluated together with macroscopic exclusion masks generated from the
 combined glycan and glycogen feature space, and the glycogen ion at
 <code>m/z 1175</code> was visualized after <code>log10(x + 1)</code>
 transformation with masked pixels excluded. For small-molecule and lipid
-analysis, the final workflow combined two upstream masks: a G6P-based
-macroscopic exclusion mask derived from the small-molecule matrix and a
-separate PCA-based inclusion mask stored in
-<code>smlip_with_mask.csv</code>. The PCA-masked small-molecule matrix
-was merged with TIC factors by spatial coordinates; TIC factors were
-mean-centered, metabolite intensities were divided by the per-pixel TIC
-factor, and normalized values were transformed as
-<code>log10(x + 1)</code> followed by z-scoring across pixels.
+analysis, the final workflow combined a G6P-based macroscopic exclusion
+mask with a separate PCA-derived inclusion mask. The PCA-masked
+small-molecule matrix was merged with TIC factors by spatial
+coordinates; TIC factors were mean-centered, metabolite intensities were
+divided by the per-pixel TIC factor, and normalized values were
+transformed as <code>log10(x + 1)</code> for image display.
 Glucose-6-phosphate was then visualized within the retained tissue area
-using a percentile-trimmed color scale.</p>
-<p>For pseudobulk analysis, spatial pixels were grouped into fixed
-<code>500 x 500</code> tiles after exclusion of a <code>50</code>-unit
-margin at the tissue edge. Tiles were retained if they contained at
-least 50 pixels and no more than 5% masked area. For glycogen data, mean
-<code>log2(x + 1)</code> intensity was calculated for each retained
-tile, whereas median intensity was calculated for each retained tile in
-the small-molecule and lipid dataset. Tile-level matrices were centered
-and scaled before principal component analysis. Heatmaps were generated
-from 10 randomly sampled tiles per tissue after per-feature z-scoring,
-and the same sampled tiles were highlighted in the manuscript-style
-spatial panels. These pseudobulk tiles correspond to the highlighted
-bins used for the downstream PCA and heatmap panels in Fig. 3.</p>
-</div>
-</div>
-<div id="provenance-notes" class="section level1">
-<h1>Provenance notes</h1>
-<p>The cleaned scripts in this bundle were derived from the following
-original files:</p>
-<ul>
-<li><code>script/manuscript/manuscript_figures_glycogen_only.R</code></li>
-<li><code>script/manuscript/manuscript_figures_smlip_03102026.R</code></li>
-<li><code>script/segment_glycan_and_glycogen.R</code></li>
-<li><code>script/segment_smlip_by_PCA.R</code></li>
-<li><code>script/step2_local_zonation_smlip_from_pca_mask.R</code></li>
-<li><code>script/step2.1_local_zonation_byG6p_smlip_from_pca_mask_TIC_norm.R</code></li>
-</ul>
-<p>Those original scripts remain the authoritative historical record of
-the analysis decisions. This bundle is a readability and deposition
-layer on top of them.</p>
-</div>
-<div id="suggested-next-step" class="section level1">
-<h1>Suggested next step</h1>
-<p>If you want to submit a polished deposition package, the remaining
-practical step is to stage the files listed in
-<code>data/file_manifest.csv</code> into a single export directory and
-then render this R Markdown together with the cleaned scripts.</p>
+using a percentile-trimmed color scale. For pseudobulk analysis, spatial
+pixels were grouped into fixed <code>500 x 500</code> tiles after
+exclusion of a <code>50</code>-unit margin at the tissue edge. Tiles
+were retained if they contained at least 50 pixels and no more than 5%
+masked area. Mean <code>log2(x + 1)</code> intensity was calculated per
+retained tile for glycogen features, whereas median intensity was
+calculated per retained tile for small-molecule and lipid features.
+Tile-level matrices were centered and scaled before principal component
+analysis. Heatmaps were generated from 10 randomly sampled tiles per
+tissue after per-feature scaling, and the same sampled tiles were
+highlighted in the manuscript-style spatial panels.</p>
 </div>
 
 

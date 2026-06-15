@@ -71,33 +71,33 @@ print(
 )
 dev.off()
 
-pdf("reproducibility/fig3_maldi/output/glycogen_glycans/select_glycogen_with_grids2.pdf", width = 8, height = 3)
-print(
-  ggplot() +
-    geom_point(data = data.table(meta[which(!vessel_mask)], feature_value = dat_scale[, "1175"]), aes(x = x, y = y, color = feature_value), size = .1) +
-    geom_rect(data = tiles, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = NA, color = "black", linewidth = .1, inherit.aes = FALSE) +
-    geom_rect(data = tiles[tile_key %in% sample_tiles$V1], aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = NA, color = "red", linewidth = .5, inherit.aes = FALSE) +
-    geom_text(data = meta[which(!vessel_mask), median(x), by = tissue_id], aes(x = V1, y = max(meta$y) * 1.1, label = tissue_id), inherit.aes = FALSE) +
-    scale_color_gradientn(colours = grd_col, limits = quantile(dat_scale[, "1175"], c(.01, .99), na.rm = TRUE), oob = scales::squish) +
-    theme_void() +
-    theme(legend.position = "none") +
-    ggtitle("1175 (Glycogen)")
+range_options <- list(
+  q01_q99 = c(.01, .99),
+  q05_q95 = c(.05, .95),
+  q10_q99 = c(.10, .99),
+  q10_q90 = c(.10, .90)
 )
-dev.off()
 
-open_png_device("reproducibility/fig3_maldi/output/glycogen_glycans/select_glycogen_with_grids2_preview.png", width = 8, height = 3, res = 300, unit = "in")
-print(
-  ggplot() +
+for (nm in names(range_options)) {
+  q <- range_options[[nm]]
+  panel_plot <- ggplot() +
     geom_point(data = data.table(meta[which(!vessel_mask)], feature_value = dat_scale[, "1175"]), aes(x = x, y = y, color = feature_value), size = .1) +
     geom_rect(data = tiles, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = NA, color = "black", linewidth = .1, inherit.aes = FALSE) +
     geom_rect(data = tiles[tile_key %in% sample_tiles$V1], aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = NA, color = "red", linewidth = .5, inherit.aes = FALSE) +
     geom_text(data = meta[which(!vessel_mask), median(x), by = tissue_id], aes(x = V1, y = max(meta$y) * 1.1, label = tissue_id), inherit.aes = FALSE) +
-    scale_color_gradientn(colours = grd_col, limits = quantile(dat_scale[, "1175"], c(.01, .99), na.rm = TRUE), oob = scales::squish) +
+    scale_color_gradientn(colours = grd_col, limits = quantile(dat_scale[, "1175"], q, na.rm = TRUE), oob = scales::squish) +
     theme_void() +
     theme(legend.position = "none") +
-    ggtitle("1175 (Glycogen)")
-)
-dev.off()
+    ggtitle(sprintf("1175 (Glycogen; %s-%s)", q[1], q[2]))
+
+  pdf(sprintf("reproducibility/fig3_maldi/output/glycogen_glycans/select_glycogen_with_grids2_%s.pdf", nm), width = 8, height = 3)
+  print(panel_plot)
+  dev.off()
+
+  open_png_device(sprintf("reproducibility/fig3_maldi/output/glycogen_glycans/select_glycogen_with_grids2_%s_preview.png", nm), width = 8, height = 3, res = 300, unit = "in")
+  print(panel_plot)
+  dev.off()
+}
 
 if (requireNamespace("cowplot", quietly = TRUE)) {
   pdf("reproducibility/fig3_maldi/output/glycogen_glycans/genotype_legend.pdf", width = 6, height = 1)

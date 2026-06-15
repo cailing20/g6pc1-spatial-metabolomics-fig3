@@ -28,3 +28,8 @@ tmp_*.R
 # Large derived or render artifacts from the curated bundle
 /reproducibility/fig3_maldi/derived/
 /reproducibility/fig3_maldi/output/**/*.pdf
+
+# Generated preview variants and exploratory comparison outputs
+/reproducibility/fig3_maldi/output/smlip/G6P_with_grids2_q*_preview.png
+/reproducibility/fig3_maldi/output/glycogen_glycans/select_glycogen_with_grids2_q*_preview.png
+/reproducibility/fig3_maldi/output/glycogen_glycans/Z1_vs_AlbCre_*
